@@ -1,0 +1,10 @@
+payment_id,invoice_ref,customer_name,payment_date,amount
+PAY-5001,INV-1001,ACME Limited,2026-10-28,25000.00
+PAY-5002,INV-1002,Bright Solutions Pvt Ltd,2026-10-30,18500.00
+PAY-5003,INV-1003,Chandra Traders,2026-11-01,9200.00
+PAY-5004,INV-1004,Delta Logistics Pvt Ltd,2026-11-05,42000.00
+PAY-5005,INV-1006,Fusion Electronics,2026-11-10,20000.00
+PAY-5006,INV-1007,Global Foods,2026-11-12,12050.00
+PAY-5007,INV-1008,Horizon Pharma,2026-11-14,22000.00
+PAY-5008,INV-1008,Horizon Pharma,2026-11-15,22000.00
+PAY-5009,,Indus Construction,2026-11-16,8750.00
