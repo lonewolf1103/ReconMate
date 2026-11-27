@@ -34,6 +34,17 @@ def validate_dataframe(df,required_columns,id_column):
     return df
 
 
+def read_csv_file(file):
+    try:
+        df = pd.read_csv(file.file)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read file as csv"
+        )
+
+    return df
+
 
 @app.get("/health")
 def health_check():
@@ -42,7 +53,7 @@ def health_check():
 
 @app.post("/upload/invoices")
 def upload_invoices(file: UploadFile):
-    df = pd.read_csv(file.file)
+    df = read_csv_file(file.file)
     df = validate_dataframe(
         df,
         ["invoice_id", "customer_name", "invoice_date", "due_date", "amount"],
@@ -52,7 +63,7 @@ def upload_invoices(file: UploadFile):
 
 @app.post("/upload/payments")
 def upload_payment(file: UploadFile):
-    df = pd.read_csv(file.file)
+    df = read_csv_file(file.file)
     df = validate_dataframe(
         df,
         ["payment_id", "invoice_ref", "customer_name", "payment_date", "amount"],
