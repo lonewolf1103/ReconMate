@@ -30,5 +30,16 @@ def upload_invoices(file: UploadFile):
     missing = set(required_columns) - set(df.columns)
     if list(missing):
         raise HTTPException(status_code=400, detail=f'missing columns: {sorted(missing)}')
+    amounts = pd.to_numeric(df["amount"], errors="coerce")
+    bad_mask = amounts.isna()
+
+    if bad_mask.any():
+        bad_ids = df.loc[bad_mask, "invoice_id"].tolist()
+        raise HTTPException(
+            status_code=400,
+            detail=f"{int(bad_mask.sum())} rows have invalid amounts: {bad_ids}"
+        )
+
+    df["amount"] = amounts
 
     return {"columns": df.columns.tolist(), "rows": len(df)}

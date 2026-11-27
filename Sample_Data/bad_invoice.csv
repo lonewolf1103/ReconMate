@@ -1,0 +1,10 @@
+invoice_id,customer_name,invoice_date,due_date,amount
+INV-1001,Acme Ltd,2026-10-01,2026-10-31,25000.00
+INV-1002,Bright Solutions Pvt Ltd,2026-10-03,2026-11-02,18500.00
+INV-1003,Chandra Traders,2026-10-05,2026-11-04,abc
+INV-1004,Delta Logistics,2026-10-08,2026-11-07,42000.00
+INV-1005,Everest Textiles,2026-10-10,2026-11-09,15000.00
+INV-1006,Fusion Electronics,2026-10-12,2026-11-11,30000.00
+INV-1007,Global Foods,2026-10-15,2026-11-14,12500.00
+INV-1008,Horizon Pharma,2026-10-18,2026-11-17
+INV-1009,Indus Constructions,2026-10-20,2026-11-19,8750.00
