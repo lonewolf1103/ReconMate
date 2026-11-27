@@ -12,6 +12,29 @@ app.add_middleware(
 )
 
 
+def validate_dataframe(df,required_columns,id_column):
+    missing = set(required_columns) - set(df.columns)
+    if missing:
+        raise HTTPException(
+            status_code=400,
+            detail=f"missing columns: {sorted(missing)}"
+        )
+
+    amounts = pd.to_numeric(df["amount"],errors="coerce")
+    bad_mask = amounts.isna()
+
+    if bad_mask.any():
+        bad_ids = df.loc[bad_mask, id_column].tolist()
+        raise HTTPException(
+            status_code=400,
+            detail=f"{int(bad_mask.sum())} rows have invalid amounts: {bad_ids}"
+        )
+
+    df["amount"] = amounts
+    return df
+
+
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
@@ -20,26 +43,19 @@ def health_check():
 @app.post("/upload/invoices")
 def upload_invoices(file: UploadFile):
     df = pd.read_csv(file.file)
-    required_columns = [
-        "invoice_id",
-        "customer_name",
-        "invoice_date",
-        "due_date",
-        "amount",
-    ]
-    missing = set(required_columns) - set(df.columns)
-    if list(missing):
-        raise HTTPException(status_code=400, detail=f'missing columns: {sorted(missing)}')
-    amounts = pd.to_numeric(df["amount"], errors="coerce")
-    bad_mask = amounts.isna()
+    df = validate_dataframe(
+        df,
+        ["invoice_id", "customer_name", "invoice_date", "due_date", "amount"],
+        "invoice_id"
+    )
+    return {"columns": df.columns.tolist(), "rows": len(df)}
 
-    if bad_mask.any():
-        bad_ids = df.loc[bad_mask, "invoice_id"].tolist()
-        raise HTTPException(
-            status_code=400,
-            detail=f"{int(bad_mask.sum())} rows have invalid amounts: {bad_ids}"
-        )
-
-    df["amount"] = amounts
-
+@app.post("/upload/payments")
+def upload_payment(file: UploadFile):
+    df = pd.read_csv(file.file)
+    df = validate_dataframe(
+        df,
+        ["payment_id", "invoice_ref", "customer_name", "payment_date", "amount"],
+        "payment_id"
+    )
     return {"columns": df.columns.tolist(), "rows": len(df)}
