@@ -19,6 +19,14 @@ def validate_dataframe(df, required_columns, id_column, date_columns):
             status_code=400, detail=f"missing columns: {sorted(missing)}"
         )
 
+    ids = df[id_column]
+    if ids.duplicated().any():
+        repeated = ids[ids.duplicated()].unique().tolist()
+        raise HTTPException(
+            status_code=400,
+            detail=f"repeated IDs in: '{id_column}: {repeated}"
+        )
+
     amounts = pd.to_numeric(df["amount"], errors="coerce")
     bad_mask = amounts.isna()
 
@@ -34,7 +42,7 @@ def validate_dataframe(df, required_columns, id_column, date_columns):
         bad_mask = dates.isna()
 
         if bad_mask.any():
-            bad_ids = df.loc[bad_ids, id_column].tolist()
+            bad_ids = df.loc[bad_mask, id_column].tolist()
             raise HTTPException(
                 status_code=400,
                 detail=f"{int(bad_mask.sum())} invalid dates in: '{column}': {bad_ids}",
@@ -42,6 +50,7 @@ def validate_dataframe(df, required_columns, id_column, date_columns):
         df[column] = dates
 
     df["amount"] = amounts
+    df["customer_key"] = df["customer_name"].str.strip().str.lower().str.replace(r"\s+"," ", regex=True)
     return df
 
 
