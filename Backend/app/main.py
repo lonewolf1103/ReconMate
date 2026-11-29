@@ -19,12 +19,20 @@ def validate_dataframe(df, required_columns, id_column, date_columns):
             status_code=400, detail=f"missing columns: {sorted(missing)}"
         )
 
+    for column in [id_column, "customer_name"]:
+        blank_mask = df[column].fillna("").astype(str).str.strip() == ""
+        if blank_mask.any():
+            rows = (df.index[blank_mask] + 2).tolist()
+            raise HTTPException(
+                status_code=400,
+                detail=f"blank values in '{column}' at CSV lines: {rows}",
+            )
+
     ids = df[id_column]
     if ids.duplicated().any():
         repeated = ids[ids.duplicated()].unique().tolist()
         raise HTTPException(
-            status_code=400,
-            detail=f"repeated IDs in: '{id_column}: {repeated}"
+            status_code=400, detail=f"repeated IDs in: '{id_column}': {repeated}"
         )
 
     amounts = pd.to_numeric(df["amount"], errors="coerce")
@@ -50,7 +58,9 @@ def validate_dataframe(df, required_columns, id_column, date_columns):
         df[column] = dates
 
     df["amount"] = amounts
-    df["customer_key"] = df["customer_name"].str.strip().str.lower().str.replace(r"\s+"," ", regex=True)
+    df["customer_key"] = (
+        df["customer_name"].str.strip().str.lower().str.replace(r"\s+", " ", regex=True)
+    )
     return df
 
 
