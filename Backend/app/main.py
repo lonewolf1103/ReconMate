@@ -1,6 +1,7 @@
 from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
+from app.reconciliation import reconcile
 
 app = FastAPI()
 app.add_middleware(
@@ -73,6 +74,14 @@ def read_csv_file(file):
     return df
 
 
+def to_json_records(df):
+    out = df.copy()
+    for column in out.columns:
+        if pd.api.types.is_datetime64_any_dtype(out[column]):
+            out[column] = out[column].dt.strftime("%Y-%m-%d")
+    out = out.astype(object).where(out.notna(), None)
+    return out.to_dict(orient="records")
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
@@ -100,3 +109,30 @@ def upload_payment(file: UploadFile):
         ["payment_date"],
     )
     return {"columns": df.columns.tolist(), "rows": len(df)}
+
+
+@app.post("/reconcile")
+def reconcile_files(invoices_file: UploadFile, payments_file: UploadFile):
+    invoices = read_csv_file(invoices_file)
+    invoices = validate_dataframe(
+        invoices,
+         ["invoice_id", "customer_name", "invoice_date", "due_date", "amount"],
+        "invoice_id",
+        ["invoice_date", "due_date"],
+    )
+
+    payments = read_csv_file(payments_file)
+    payments = validate_dataframe(
+        payments,
+        ["payment_id", "invoice_ref", "customer_name", "payment_date", "amount"],
+        "payment_id",
+        ["payment_date"],
+    )
+
+    result,flagged = reconcile(invoices,payments)
+
+    return {
+        "summary": result["status"].value_counts().to_dict(),
+        "invoices": to_json_records(result),
+        "payments": to_json_records(flagged)
+    }
