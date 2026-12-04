@@ -22,3 +22,5 @@ chroma_db/
 .vscode/
 .DS_Store
 Thumbs.db
+
+.pytest_cache/

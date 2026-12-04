@@ -90,3 +90,11 @@ def link_payments(invoices,payments):
 
 
 
+def reconcile(invoices,payments):
+    linked = link_payments(invoices,payments)
+    flagged = flag_duplicates(linked)
+    clean_payments = flagged[~flagged["is_duplicate"]]
+    result = add_paid_column(invoices,clean_payments)
+    result = add_status_column(result)
+    return result,flagged
+
