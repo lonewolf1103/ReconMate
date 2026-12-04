@@ -2,6 +2,7 @@ from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 from app.reconciliation import reconcile
+from app.database import init_db,save_session
 
 app = FastAPI()
 app.add_middleware(
@@ -11,6 +12,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+init_db()
 
 
 def validate_dataframe(df, required_columns, id_column, date_columns):
@@ -130,8 +132,10 @@ def reconcile_files(invoices_file: UploadFile, payments_file: UploadFile):
     )
 
     result,flagged = reconcile(invoices,payments)
+    session_id = save_session(result,flagged)
 
     return {
+        "session_id": session_id,
         "summary": result["status"].value_counts().to_dict(),
         "invoices": to_json_records(result),
         "payments": to_json_records(flagged)
