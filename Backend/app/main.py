@@ -2,7 +2,14 @@ from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 from app.reconciliation import reconcile
-from app.database import init_db,save_session
+from app.database import (
+    init_db,
+    save_session,
+    get_latest_session_id,
+    get_summary,
+    get_unmatched_invoices
+)
+
 
 app = FastAPI()
 app.add_middleware(
@@ -139,4 +146,25 @@ def reconcile_files(invoices_file: UploadFile, payments_file: UploadFile):
         "summary": result["status"].value_counts().to_dict(),
         "invoices": to_json_records(result),
         "payments": to_json_records(flagged)
+    }
+
+
+
+@app.get("/summary")
+def summary():
+    session_id = get_latest_session_id()
+    if session_id is None:
+        raise HTTPException(status_code=404, detail="No reconciliation run yet")
+    return {"session_id": session_id, "summary": get_summary(session_id)}
+
+
+
+@app.get("/invoices/unmatched")
+def unmatched():
+    session_id = get_latest_session_id()
+    if session_id is None:
+        raise HTTPException(status_code=404, detail="No reconciliation run yet")
+    return {
+            "session_id": session_id,
+            "invoices": to_json_records(get_unmatched_invoices(session_id)),
     }

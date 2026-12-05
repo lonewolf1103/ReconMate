@@ -24,7 +24,7 @@ def init_db():
 
 
 
-def save_session(result,flagged):
+def save_session(result, flagged):
     conn = get_connection()
     try:
         cursor = conn.execute(
@@ -33,15 +33,56 @@ def save_session(result,flagged):
         )
         session_id = cursor.lastrowid
 
-        for name,df in (("invoice_results", result), ("payment_results", flagged)):
+        for name, df in (("invoice_results", result), ("payment_results", flagged)):
             table = df.copy()
             for column in table.columns:
                 if pd.api.types.is_datetime64_any_dtype(table[column]):
                     table[column] = table[column].dt.strftime("%Y-%m-%d")
-                table.insert(0,"session_id", session_id)
-                table.to_sql(name,conn,if_exists="append", index=False)
+            table.insert(0, "session_id", session_id)
+            table.to_sql(name, conn, if_exists="append", index=False)
 
-            conn.commit()
-            return session_id
+        conn.commit()
+        return session_id
     finally:
         conn.close()
+
+
+
+def get_latest_session_id():
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT MAX(id) FROM sessions").fetchone()
+        return row[0]
+    finally:
+        conn.close()
+
+
+
+def get_summary(session_id):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+             "SELECT status, COUNT(*) FROM invoice_results "
+            "WHERE session_id = ? GROUP BY status",
+            (session_id,),
+        ).fetchall()
+        return dict(rows)
+    finally:
+        conn.close()
+
+
+
+
+def get_unmatched_invoices(session_id):
+    conn = get_connection()
+    try:
+        return pd.read_sql_query(
+             "SELECT * FROM invoice_results "
+            "WHERE session_id = ? AND status != 'MATCHED' "
+            "ORDER BY invoice_id",
+            conn,
+            params=(session_id,),
+        )
+    finally:
+        conn.close()
+
