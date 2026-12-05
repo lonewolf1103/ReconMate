@@ -86,3 +86,38 @@ def get_unmatched_invoices(session_id):
     finally:
         conn.close()
 
+
+
+def get_duplicate_payments(session_id):
+    conn = get_connection()
+    try:
+        return pd.read_sql_query(
+             "SELECT * FROM payment_results "
+            "WHERE session_id = ? AND is_duplicate = 1 "
+            "ORDER BY payment_id",
+            conn,
+            params=(session_id,),
+        )
+    finally:
+        conn.close()
+
+
+
+def get_transaction(session_id,transaction_id):
+    conn = get_connection()
+    try:
+        invoice = pd.read_sql_query(
+            "SELECT * FROM invoice_results "
+            "WHERE session_id = ? AND invoice_id = ?",
+            conn,
+            params=(session_id,transaction_id),
+        )
+        payments = pd.read_sql_query(
+             "SELECT * FROM payment_results "
+            "WHERE session_id = ? AND (payment_id = ? OR linked_invoice = ?)",
+            conn,
+            params=(session_id,transaction_id,transaction_id),
+        )
+        return invoice,payments
+    finally:
+        conn.close()
