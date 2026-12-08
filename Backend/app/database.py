@@ -103,21 +103,30 @@ def get_duplicate_payments(session_id):
 
 
 
-def get_transaction(session_id,transaction_id):
+def get_transaction(session_id, transaction_id):
     conn = get_connection()
     try:
-        invoice = pd.read_sql_query(
-            "SELECT * FROM invoice_results "
-            "WHERE session_id = ? AND invoice_id = ?",
+        direct = pd.read_sql_query(
+            "SELECT linked_invoice FROM payment_results "
+            "WHERE session_id = ? AND payment_id = ?",
             conn,
-            params=(session_id,transaction_id),
+            params=(session_id, transaction_id),
+        )
+        invoice_ids = [transaction_id] + direct["linked_invoice"].dropna().tolist()
+        marks = ",".join("?" * len(invoice_ids))
+
+        invoice = pd.read_sql_query(
+            f"SELECT * FROM invoice_results "
+            f"WHERE session_id = ? AND invoice_id IN ({marks})",
+            conn,
+            params=[session_id, *invoice_ids],
         )
         payments = pd.read_sql_query(
-             "SELECT * FROM payment_results "
-            "WHERE session_id = ? AND (payment_id = ? OR linked_invoice = ?)",
+            f"SELECT * FROM payment_results "
+            f"WHERE session_id = ? AND (payment_id = ? OR linked_invoice IN ({marks}))",
             conn,
-            params=(session_id,transaction_id,transaction_id),
+            params=[session_id, transaction_id, *invoice_ids],
         )
-        return invoice,payments
+        return invoice, payments
     finally:
         conn.close()
