@@ -4,7 +4,8 @@ from app.database import (
     get_summary,
     get_unmatched_invoices,
     get_duplicate_payments,
-    get_transaction
+    get_transaction,
+    get_outstanding_totals
 )
 from app.utils import to_json_records
 
@@ -21,7 +22,7 @@ PAYMENT_COLUMNS = [
 @tool
 def get_reconciliation_summary() -> dict:
     """Get how many invoices are in each status (MATCHED, UNPAID, PARTIAL,
-    MISMATCH) for the latest reconciliation run."""
+    MISMATCH) for the latest reconciliation run.Returns counts of invoices only, never money amounts."""
     session_id = get_latest_session_id()
     if session_id is None:
         return NO_RUN
@@ -68,9 +69,21 @@ def inspect_transaction(transaction_id: str) -> dict:
     }
 
 
+@tool
+def get_outstanding_amounts() -> dict:
+    """Get the total money still owed across all unpaid, partially paid and
+    mismatched invoices (in rupees), and the total overpaid. Use this for any
+    question about how much money is owed or outstanding."""
+    session_id = get_latest_session_id()
+    if session_id is None:
+        return NO_RUN
+    return get_outstanding_totals(session_id)
+
+
 ALL_TOOLS = [
     get_reconciliation_summary,
     get_unmatched_invoices_tool,
     find_duplicate_payments,
-    inspect_transaction
+    inspect_transaction,
+    get_outstanding_amounts
 ]

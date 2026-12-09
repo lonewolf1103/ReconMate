@@ -130,3 +130,21 @@ def get_transaction(session_id, transaction_id):
         return invoice, payments
     finally:
         conn.close()
+
+
+
+def get_outstanding_totals(session_id):
+    conn = get_connection()
+    try:
+        row = conn.execute(
+             "SELECT "
+            "COALESCE(SUM(CASE WHEN difference > 0 THEN difference ELSE 0 END), 0), "
+            "COALESCE(SUM(CASE WHEN difference < 0 THEN -difference ELSE 0 END), 0) "
+            "FROM invoice_results "
+            "WHERE session_id = ? AND status != 'MATCHED'",
+            (session_id,),
+        ).fetchone()
+        return {"total_still_owed": row[0], "total_overpaid": row[1]}
+    finally:
+        conn.close()
+
