@@ -12,6 +12,7 @@ from app.database import (
 from app.utils import to_json_records
 from pydantic import Field, BaseModel
 from app.agent import ask_agent
+from app.agent import ollama_is_running
 
 
 app = FastAPI()
@@ -175,4 +176,9 @@ def unmatched():
 
 @app.post("/ask")
 def ask(request: AskRequest):
+    if not ollama_is_running():
+        raise HTTPException(
+            status_code=503,
+            detail="The AI model is not available. Start Ollama and try again"
+        )
     return ask_agent(request.question)

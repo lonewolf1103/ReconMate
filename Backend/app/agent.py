@@ -2,6 +2,7 @@ import json
 from langchain_core.messages import HumanMessage,SystemMessage,ToolMessage
 from langchain_ollama import ChatOllama
 from app.agent_tools import ALL_TOOLS
+import httpx
 
 MAX_STEPS = 5
 
@@ -21,6 +22,14 @@ SYSTEM_PROMPT = (
 )
 
 TOOLS_BY_NAME = {t.name: t for t in ALL_TOOLS}
+
+
+def ollama_is_running():
+    try:
+        response = httpx.get("http://localhost:11434", timeout=2)
+        return response.status_code == 200
+    except httpx.HTTPError:
+        return False
 
 
 def ask_agent(question):
