@@ -10,6 +10,8 @@ from app.database import (
     get_unmatched_invoices
 )
 from app.utils import to_json_records
+from pydantic import Field, BaseModel
+from app.agent import ask_agent
 
 
 app = FastAPI()
@@ -21,6 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 init_db()
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1,max_length=500)
+
 
 
 def validate_dataframe(df, required_columns, id_column, date_columns):
@@ -163,3 +170,9 @@ def unmatched():
             "session_id": session_id,
             "invoices": to_json_records(get_unmatched_invoices(session_id)),
     }
+
+
+
+@app.post("/ask")
+def ask(request: AskRequest):
+    return ask_agent(request.question)
