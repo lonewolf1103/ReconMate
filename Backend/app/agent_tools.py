@@ -8,6 +8,7 @@ from app.database import (
     get_outstanding_totals
 )
 from app.utils import to_json_records
+from app.rag import search_policies
 
 
 NO_RUN = {"error":"No reconciliation run yet"}
@@ -80,10 +81,32 @@ def get_outstanding_amounts() -> dict:
     return get_outstanding_totals(session_id)
 
 
+
+@tool
+def search_reconciliation_rules(query: str) -> dict:
+    """Search the company's written reconciliation policies and procedures.
+    Use this when asked what to do about a case, what the policy or rule is,
+    what a threshold or deadline is, or who must approve something. Returns
+    policy excerpts with their source file names. It does not return invoice
+    or payment data."""
+    results = search_policies(query, k=3)
+    if not results:
+        return {
+            "policy_excerpts": [],
+            "note": "No relevant policy was found for this question.",
+        }
+    return {
+        "policy_excerpts": [
+            {"source": r["source"], "text": r["text"]} for r in results
+        ]
+    }
+
+
 ALL_TOOLS = [
     get_reconciliation_summary,
     get_unmatched_invoices_tool,
     find_duplicate_payments,
     inspect_transaction,
-    get_outstanding_amounts
+    get_outstanding_amounts,
+    search_reconciliation_rules
 ]

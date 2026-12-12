@@ -9,6 +9,7 @@ BASE = Path(__file__).resolve().parents[1]
 POLICY_DIR = BASE / "policies"
 CHROMA_DIR = BASE / "chroma_db"
 COLLECTION = "reconmate_policies"
+MAX_DISTANCE = 0.7
 
 
 class NomicEmbeddings(OllamaEmbeddings):
@@ -57,7 +58,7 @@ def build_index():
     return len(chunks)
 
 
-def search_policies(query, k=3):
+def search_policies(query, k=3, max_distance=MAX_DISTANCE):
     store = get_store()
     results = store.similarity_search_with_score(query, k=k)
     return [
@@ -67,4 +68,5 @@ def search_policies(query, k=3):
             "distance": round(float(score), 3),
         }
         for doc, score in results
+        if score <= max_distance
     ]
