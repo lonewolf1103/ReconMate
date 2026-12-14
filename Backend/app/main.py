@@ -7,7 +7,8 @@ from app.database import (
     save_session,
     get_latest_session_id,
     get_summary,
-    get_unmatched_invoices
+    get_unmatched_invoices,
+    get_all_results
 )
 from app.utils import to_json_records
 from pydantic import Field, BaseModel
@@ -182,3 +183,22 @@ def ask(request: AskRequest):
             detail="The AI model is not available. Start Ollama and try again"
         )
     return ask_agent(request.question)
+
+
+
+
+@app.get("/results")
+def results():
+    session_id = get_latest_session_id()
+    if session_id is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No reconciliation run yet"
+        )
+    invoices, payments = get_all_results(session_id)
+    return{
+        "session_id": session_id,
+        "summary": get_summary(session_id),
+        "invoices": to_json_records(invoices),
+        "payments": to_json_records(payments)
+    }

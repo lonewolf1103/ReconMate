@@ -148,3 +148,26 @@ def get_outstanding_totals(session_id):
     finally:
         conn.close()
 
+
+
+
+def get_all_results(session_id):
+    conn = get_connection()
+    try:
+        invoices = pd.read_sql_query(
+             "SELECT * FROM invoice_results WHERE session_id = ? ORDER BY invoice_id",
+             conn,
+             params=(session_id,)
+        )
+        payments = pd.read_sql_query(
+             "SELECT * FROM payment_results WHERE session_id = ? ORDER BY payment_id",
+             conn,
+             params=(session_id,)
+        )
+        return invoices,payments
+    finally:
+        conn.close()
+
+
+
+

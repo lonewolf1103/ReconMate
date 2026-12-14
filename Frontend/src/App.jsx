@@ -1,27 +1,26 @@
-import React, { useEffect, useState } from "react";
-import api from "./Services/api.js";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import MainLayout from "./layouts/MainLayout";
+import Dashboard from "./pages/Dashboard";
+import Upload from "./pages/Upload";
+import Invoices from "./pages/Invoices";
+import Payments from "./pages/Payments";
+import Assistant from "./pages/Assistant";
 
 const App = () => {
-  const [status, setStatus] = useState("Connecting...");
-
-  useEffect(() => {
-    const checkBackend = async () => {
-      try {
-        const response = await api.get("/health");
-        setStatus(response.data.status);
-      } catch (error) {
-        console.error(error);
-        setStatus("Backend connection failed");
-      }
-    };
-    checkBackend();
-  }, []);
-
   return (
-    <div>
-      <h1>React + Fastapi</h1>
-      <h2>{status}</h2>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/upload" element={<Upload />} />
+          <Route path="/invoices" element={<Invoices />} />
+          <Route path="/payments" element={<Payments />} />
+          <Route path="/assistant" element={<Assistant />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 };
 
