@@ -29,9 +29,14 @@ body {
   min-height: 100vh;
   background:
     radial-gradient(
-      circle at 80% 0%,
-      rgba(37, 99, 235, 0.13),
-      transparent 35%
+      ellipse at 15% 20%,
+      rgba(37, 99, 235, 0.22),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 85% 70%,
+      rgba(14, 165, 233, 0.12),
+      transparent 40%
     ),
     linear-gradient(135deg, #071426, #091a30 60%, #071426);
 }
@@ -42,12 +47,12 @@ button {
 }
 
 .glass-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(17, 39, 65, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 ::selection {

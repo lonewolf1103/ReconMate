@@ -4,7 +4,7 @@ import Header from "../components/Header";
 
 function MainLayout() {
   return (
-    <div className="flex min-h-screen bg-[#071426] text-slate-100">
+    <div className="flex min-h-screen text-slate-100">
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
