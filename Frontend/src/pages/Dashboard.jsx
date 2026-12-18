@@ -1,3 +1,4 @@
+import ReconciliationChart from "../components/ReconciliationChart";
 import SummaryCard from "../components/SummaryCard";
 import { FileText, CheckCircle, Clock, AlertTriangle } from "lucide-react";
 
@@ -8,6 +9,7 @@ const Dashboard = () => {
         <h1>Financial Overview</h1>
         <p>Monitor your reconciliation activity</p>
       </div>
+      {/* Summary Cards Grid Container */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mt-8">
         <SummaryCard
           title="Total Invoices"
@@ -36,6 +38,10 @@ const Dashboard = () => {
           icon={<AlertTriangle size={22} />}
           color="bg-red-500/15 text-red-400"
         />
+      </div>
+
+      <div className="mt-8">
+        <ReconciliationChart/>
       </div>
     </div>
   );
