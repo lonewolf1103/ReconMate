@@ -1,3 +1,4 @@
+import RecentActivity from "../components/RecentActivity";
 import ReconciliationChart from "../components/ReconciliationChart";
 import SummaryCard from "../components/SummaryCard";
 import { FileText, CheckCircle, Clock, AlertTriangle } from "lucide-react";
@@ -42,6 +43,10 @@ const Dashboard = () => {
 
       <div className="mt-8">
         <ReconciliationChart/>
+      </div>
+
+      <div className="mt-8">
+        <RecentActivity/>
       </div>
     </div>
   );
