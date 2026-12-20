@@ -75,7 +75,7 @@ const Dashboard = () => {
       )}
 
       <div className="mt-8">
-        <ReconciliationChart />
+        <ReconciliationChart summary = {summary} />
       </div>
 
       <div className="mt-8">

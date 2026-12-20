@@ -1,12 +1,12 @@
 import React from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
-const ReconciliationChart = () => {
+const ReconciliationChart = ({summary}) => {
   const data = [
-    { name: "Matched", value: 6, color: "#34d399" },
-    { name: "Unpaid", value: 1, color: "#fbbf24" },
-    { name: "Partial", value: 1, color: "#60a5fa" },
-    { name: "Mismatch", value: 1, color: "#f87171" },
+    { name: "Matched", value: summary.MATCHED || 0, color: "#34d399" },
+    { name: "Unpaid", value: summary.UNPAID || 0, color: "#fbbf24" },
+    { name: "Partial", value: summary.PARTIAL || 0, color: "#60a5fa" },
+    { name: "Mismatch", value: summary.MISMATCH || 0, color: "#f87171" },
   ];
 
 const totalTransactions = data.reduce((total,item)=> total + item.value, 0)
