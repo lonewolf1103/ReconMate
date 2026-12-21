@@ -57,6 +57,30 @@ def get_latest_session_id():
         conn.close()
 
 
+def get_session_history():
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                s.id,
+                s.created_at,
+                (SELECT COUNT(*) FROM invoice_results
+                 WHERE session_id = s.id) AS invoice_count,
+                (SELECT COUNT(*) FROM payment_results
+                 WHERE session_id = s.id) AS payment_count,
+                (SELECT COUNT(*) FROM invoice_results
+                 WHERE session_id = s.id AND status = 'MATCHED')
+                 AS matched_count
+            FROM sessions s
+            ORDER BY s.id DESC
+            """
+        ).fetchall()
+
+        return rows
+    finally:
+        conn.close()
+
 
 def get_summary(session_id):
     conn = get_connection()

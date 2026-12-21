@@ -8,13 +8,13 @@ from app.database import (
     get_latest_session_id,
     get_summary,
     get_unmatched_invoices,
-    get_all_results
+    get_all_results,
+    get_session_history,
 )
 from app.utils import to_json_records
 from pydantic import Field, BaseModel
 from app.agent import ask_agent
 from app.agent import ollama_is_running
-
 
 app = FastAPI()
 app.add_middleware(
@@ -28,8 +28,7 @@ init_db()
 
 
 class AskRequest(BaseModel):
-    question: str = Field(min_length=1,max_length=500)
-
+    question: str = Field(min_length=1, max_length=500)
 
 
 def validate_dataframe(df, required_columns, id_column, date_columns):
@@ -93,8 +92,6 @@ def read_csv_file(file):
     return df
 
 
-
-
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
@@ -129,7 +126,7 @@ def reconcile_files(invoices_file: UploadFile, payments_file: UploadFile):
     invoices = read_csv_file(invoices_file)
     invoices = validate_dataframe(
         invoices,
-         ["invoice_id", "customer_name", "invoice_date", "due_date", "amount"],
+        ["invoice_id", "customer_name", "invoice_date", "due_date", "amount"],
         "invoice_id",
         ["invoice_date", "due_date"],
     )
@@ -142,16 +139,15 @@ def reconcile_files(invoices_file: UploadFile, payments_file: UploadFile):
         ["payment_date"],
     )
 
-    result,flagged = reconcile(invoices,payments)
-    session_id = save_session(result,flagged)
+    result, flagged = reconcile(invoices, payments)
+    session_id = save_session(result, flagged)
 
     return {
         "session_id": session_id,
         "summary": result["status"].value_counts().to_dict(),
         "invoices": to_json_records(result),
-        "payments": to_json_records(flagged)
+        "payments": to_json_records(flagged),
     }
-
 
 
 @app.get("/summary")
@@ -162,17 +158,15 @@ def summary():
     return {"session_id": session_id, "summary": get_summary(session_id)}
 
 
-
 @app.get("/invoices/unmatched")
 def unmatched():
     session_id = get_latest_session_id()
     if session_id is None:
         raise HTTPException(status_code=404, detail="No reconciliation run yet")
     return {
-            "session_id": session_id,
-            "invoices": to_json_records(get_unmatched_invoices(session_id)),
+        "session_id": session_id,
+        "invoices": to_json_records(get_unmatched_invoices(session_id)),
     }
-
 
 
 @app.post("/ask")
@@ -180,25 +174,38 @@ def ask(request: AskRequest):
     if not ollama_is_running():
         raise HTTPException(
             status_code=503,
-            detail="The AI model is not available. Start Ollama and try again"
+            detail="The AI model is not available. Start Ollama and try again",
         )
     return ask_agent(request.question)
-
-
 
 
 @app.get("/results")
 def results():
     session_id = get_latest_session_id()
     if session_id is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No reconciliation run yet"
-        )
+        raise HTTPException(status_code=404, detail="No reconciliation run yet")
     invoices, payments = get_all_results(session_id)
-    return{
+    return {
         "session_id": session_id,
         "summary": get_summary(session_id),
         "invoices": to_json_records(invoices),
-        "payments": to_json_records(payments)
+        "payments": to_json_records(payments),
+    }
+
+
+@app.get("/sessions")
+def sessions():
+    history = get_session_history()
+
+    return {
+        "sessions": [
+            {
+                "session_id": row[0],
+                "created_at": row[1],
+                "invoice_count": row[2],
+                "payment_count": row[3],
+                "matched_count": row[4],
+            }
+            for row in history
+        ]
     }
