@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from "react";
 import api from "../Services/api";
+import {useNavigate} from "react-router-dom"
 
 const RecentActivity = () => {
+
+  const navigate = useNavigate()
+
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -60,8 +64,9 @@ const RecentActivity = () => {
             <tbody className="divide-y divide-slate-700/40">
               {activities.map((activity) => (
                 <tr
+                onClick={()=> navigate(`/sessions/${activity.session_id}`)}
                   key={activity.session_id}
-                  className="text-slate-300 hover:bg-white/5 transition-colors"
+                  className="text-slate-300 hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   <td className="py-4 font-medium text-blue-400">
                     {activity.session_id}

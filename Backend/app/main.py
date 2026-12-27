@@ -10,6 +10,7 @@ from app.database import (
     get_unmatched_invoices,
     get_all_results,
     get_session_history,
+    session_exists
 )
 from app.utils import to_json_records
 from pydantic import Field, BaseModel
@@ -180,10 +181,17 @@ def ask(request: AskRequest):
 
 
 @app.get("/results")
-def results():
-    session_id = get_latest_session_id()
+def results(session_id: int | None = None):
+    if session_id is None:
+        session_id = get_latest_session_id()
+
     if session_id is None:
         raise HTTPException(status_code=404, detail="No reconciliation run yet")
+    if not session_exists(session_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found"
+        )
     invoices, payments = get_all_results(session_id)
     return {
         "session_id": session_id,

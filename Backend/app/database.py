@@ -96,6 +96,21 @@ def get_summary(session_id):
 
 
 
+def session_exists(session_id):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT 1 FROM sessions WHERE id = ?",
+            (session_id,)
+        ).fetchone()
+        if rows:
+            return True
+        else:
+            return False
+    finally:
+        conn.close()
+
+
 
 def get_unmatched_invoices(session_id):
     conn = get_connection()

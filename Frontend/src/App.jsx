@@ -5,6 +5,7 @@ import Upload from "./pages/Upload";
 import Invoices from "./pages/Invoices";
 import Payments from "./pages/Payments";
 import Assistant from "./pages/Assistant";
+import SessionDetails from "./pages/SessionDetails";
 
 const App = () => {
   return (
@@ -16,10 +17,11 @@ const App = () => {
           <Route path="/invoices" element={<Invoices />} />
           <Route path="/payments" element={<Payments />} />
           <Route path="/assistant" element={<Assistant />} />
+          <Route path="/sessions/:sessionId" element={<SessionDetails />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
-      </Routes>
+      `</Routes>
     </BrowserRouter>
   );
 };
