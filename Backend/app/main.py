@@ -30,6 +30,7 @@ init_db()
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
+    session_id: int | None = None
 
 
 def validate_dataframe(df, required_columns, id_column, date_columns):
@@ -177,7 +178,13 @@ def ask(request: AskRequest):
             status_code=503,
             detail="The AI model is not available. Start Ollama and try again",
         )
-    return ask_agent(request.question)
+
+    if request.session_id is not None and not session_exists(request.session_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found"
+        )
+    return ask_agent(request.question, request.session_id)
 
 
 @app.get("/results")

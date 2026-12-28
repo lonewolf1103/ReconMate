@@ -6,6 +6,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_ollama import ChatOllama
 
 from app.agent_tools import ALL_TOOLS, inspect_transaction
+from app.database import get_latest_session_id
 
 MAX_STEPS = 5
 
@@ -33,6 +34,15 @@ SYSTEM_PROMPT = (
 )
 
 TOOLS_BY_NAME = {t.name: t for t in ALL_TOOLS}
+
+SESSION_SCOPED_TOOLS = {
+    "get_reconciliation_summary",
+    "get_unmatched_invoices_tool",
+    "find_duplicate_payments",
+    "inspect_transaction",
+    "get_outstanding_amounts"
+}
+
 ID_PATTERN = re.compile(r"\b(?:INV|PAY)-\d+\b", re.IGNORECASE)
 
 
@@ -44,14 +54,16 @@ def ollama_is_running():
         return False
 
 
-def facts_for_ids(question):
+def facts_for_ids(question, session_id=None):
     ids = []
     for found in ID_PATTERN.findall(question):
         found = found.upper()
         if found not in ids:
             ids.append(found)
     return {
-        transaction_id: inspect_transaction.invoke({"transaction_id": transaction_id})
+        transaction_id: inspect_transaction.invoke({
+            "transaction_id": transaction_id,
+            "session_id": session_id})
         for transaction_id in ids[:3]
     }
 
@@ -64,22 +76,37 @@ def looks_fabricated(answer,tools_used):
     return any(name in text and name not in used for name in TOOLS_BY_NAME)
 
 
-def ask_agent(question):
+
+
+def ask_agent(question, session_id=None):
+    if session_id is None:
+        session_id = get_latest_session_id()
+
+    if session_id is None:
+        return {
+            "answer": "No reconciliation session found. Please upload your file and run reconciliation first.",
+            "tools_used": [],
+            "sources": []
+        }
+
     llm = ChatOllama(model="llama3.1:8b", temperature=0).bind_tools(ALL_TOOLS)
     tools_used = []
     sources = []
 
     user_text = question
-    facts = facts_for_ids(question)
+    facts = facts_for_ids(question, session_id)
+
     if facts:
         for transaction_id in facts:
-            tools_used.append(
-                {
-                    "tool": "inspect_transaction",
-                    "args": {"transaction_id": transaction_id},
-                    "automatic": True,
-                }
-            )
+            tools_used.append({
+                "tool": "inspect_transaction",
+                "args": {
+                    "transaction_id": transaction_id,
+                    "session_id": session_id
+                },
+                "automatic": True
+            })
+
         user_text += (
             "\n\nVerified database facts for the IDs mentioned (is_duplicate 1 means "
             "duplicate, 0 means not a duplicate). Use ONLY these for statements about "
@@ -87,7 +114,10 @@ def ask_agent(question):
             "Facts: " + json.dumps(facts, default=str)
         )
 
-    messages = [SystemMessage(SYSTEM_PROMPT), HumanMessage(user_text)]
+    messages = [
+        SystemMessage(SYSTEM_PROMPT),
+        HumanMessage(user_text)
+    ]
 
     for _ in range(MAX_STEPS):
         ai = llm.invoke(messages)
@@ -95,38 +125,72 @@ def ask_agent(question):
 
         if not ai.tool_calls:
             answer = ai.content
-            if looks_fabricated(answer,tools_used):
-                 return {
+
+            if looks_fabricated(answer, tools_used):
+                return {
                     "answer": "I could not produce a verified answer. "
                     "Please ask one question at a time.",
                     "tools_used": tools_used,
                     "sources": sources,
-                    "blocked": True,
+                    "blocked": True
                 }
-            return {"answer": answer, "tools_used": tools_used, "sources": sources}
+
+            return {
+                "answer": answer,
+                "tools_used": tools_used,
+                "sources": sources
+            }
 
         for call in ai.tool_calls:
             tool = TOOLS_BY_NAME.get(call["name"])
+            reused_fact = False
+            tool_args = dict(call["args"])
+
             if tool is None:
                 result = {"error": f"Unknown tool {call['name']}"}
+
             else:
                 try:
-                    result = tool.invoke(call["args"])
+                    if call["name"] in SESSION_SCOPED_TOOLS:
+                        tool_args["session_id"] = session_id
+
+                    transaction_id = tool_args.get("transaction_id")
+
+                    if (
+                        call["name"] == "inspect_transaction"
+                        and transaction_id in facts
+                    ):
+                        result = facts[transaction_id]
+                        reused_fact = True
+                    else:
+                        result = tool.invoke(tool_args)
+
                 except Exception as e:
                     result = {"error": str(e)}
 
-            if call["name"] == "search_reconciliation_rules" and "policy_excerpts" in result:
+            if (
+                call["name"] == "search_reconciliation_rules"
+                and "policy_excerpts" in result
+            ):
                 for excerpt in result["policy_excerpts"]:
                     if excerpt["source"] not in sources:
                         sources.append(excerpt["source"])
 
-            tools_used.append({"tool": call["name"], "args": call["args"]})
+            if not reused_fact:
+                tools_used.append({
+                    "tool": call["name"],
+                    "args": tool_args
+                })
+
             messages.append(
-                ToolMessage(content=json.dumps(result, default=str), tool_call_id=call["id"])
+                ToolMessage(
+                    content=json.dumps(result, default=str),
+                    tool_call_id=call["id"]
+                )
             )
 
     return {
         "answer": "I could not finish within the allowed steps.",
         "tools_used": tools_used,
-        "sources": sources,
+        "sources": sources
     }
